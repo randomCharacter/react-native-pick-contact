@@ -57,6 +57,12 @@ import ContactsUI
       picker.predicateForEnablingContact = NSPredicate(
         format: "phoneNumbers.@count > 0"
       )
+      // A contact with one number is returned on tap. A contact with several numbers
+      // opens its card instead, and the number the user taps there is returned
+      // (contactPicker(_:didSelect contactProperty:)).
+      picker.predicateForSelectionOfContact = NSPredicate(
+        format: "phoneNumbers.@count == 1"
+      )
       // Guarantees these keys are fetched on the returned CNContact — without this,
       // accessing emailAddresses/thumbnailImageData would throw "property not requested".
       picker.displayedPropertyKeys = [
@@ -122,10 +128,21 @@ private class PickerDelegate: NSObject, CNContactPickerDelegate {
     _ picker: CNContactPickerViewController,
     didSelect contact: CNContact
   ) {
+    onSelect(Self.result(for: contact, phone: contact.phoneNumbers.first?.value.stringValue ?? ""))
+  }
+
+  func contactPicker(
+    _ picker: CNContactPickerViewController,
+    didSelect contactProperty: CNContactProperty
+  ) {
+    let phone = (contactProperty.value as? CNPhoneNumber)?.stringValue ?? ""
+    onSelect(Self.result(for: contactProperty.contact, phone: phone))
+  }
+
+  private static func result(for contact: CNContact, phone: String) -> [String: String] {
     let name = [contact.givenName, contact.familyName]
       .filter { !$0.isEmpty }
       .joined(separator: " ")
-    let phone = contact.phoneNumbers.first?.value.stringValue ?? ""
 
     var result: [String: String] = ["name": name, "phone": phone]
 
@@ -145,7 +162,7 @@ private class PickerDelegate: NSObject, CNContactPickerDelegate {
       result["thumbnailUri"] = thumbnailUri
     }
 
-    onSelect(result)
+    return result
   }
 
   private static func writeThumbnail(_ data: Data) -> String? {

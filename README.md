@@ -130,7 +130,7 @@ Opens the native OS contact picker. Returns a `Promise` that resolves with:
 ```typescript
 type Contact = {
   name: string;           // Full display name
-  phone: string;          // First phone number (formatted)
+  phone: string;          // The phone number the user picked (formatted)
   givenName?: string;     // First/given name, if available
   familyName?: string;    // Last/family name, if available
   email?: string;         // First email address, if available
@@ -147,12 +147,15 @@ type Contact = {
 | `thumbnailUri` | ✅ | ✅ |
 | `givenName` | ✅ | only if your app already holds `READ_CONTACTS` |
 | `familyName` | ✅ | only if your app already holds `READ_CONTACTS` |
-| `email` | ✅ | only if your app already holds `READ_CONTACTS` |
+| `email` | ✅ (contacts with one number) | only if your app already holds `READ_CONTACTS` |
 
 On Android the picker hands back a single **phone data row**. Structured name and email live on
 other rows of the contact, which are unreachable without `READ_CONTACTS` — and this library never
 asks for it. If your app already holds the permission for its own reasons, those three fields are
 filled in; otherwise they are absent. No prompt is ever shown either way.
+
+On iOS, when the user picks one number from the card of a contact with several numbers, the system
+shares only that phone property (plus name and photo) with the app, so `email` is absent.
 
 ### Error codes
 
@@ -172,7 +175,8 @@ filled in; otherwise they are absent. No prompt is ever shown either way.
 
 - On iOS, contacts without phone numbers are **grayed out** in the picker (cannot be selected).
 - On Android, the picker lists phone entries, so a contact with no number cannot be selected either. A contact with several numbers shows one entry per number and the user picks the exact one.
-- The `phone` field returns the number the user picked (iOS returns the contact's first number).
+- On iOS, tapping a contact with one number returns it right away. A contact with several numbers opens its card, and the user taps the number to return. Email addresses also show on that card but can't be picked.
+- The `phone` field returns the number the user picked, on both platforms.
 
 ### Why a phone data row, and not a contact (Android)
 
